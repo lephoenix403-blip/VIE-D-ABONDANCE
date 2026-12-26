@@ -18,14 +18,14 @@
 <label id="name-label" class="hidden" for="display-name">Nom complet</label><input id="display-name" class="hidden" type="text" autocomplete="name" placeholder="Votre nom complet">
 <label for="username">Nom d'utilisateur</label><input id="username" type="text" required minlength="3" maxlength="24" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,23}" autocomplete="username" placeholder="Ex. kodj403">
 <label id="email-label" class="hidden" for="email">Adresse e-mail (création du compte)</label><input id="email" class="hidden" type="email" autocomplete="email" placeholder="vous@exemple.com">
-<label for="password">Mot de passe</label><input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="8 caractères minimum">
+<label for="password">Mot de passe</label><div class="password-wrap"><input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="8 caractères minimum"><button class="password-toggle" type="button" data-toggle-password="password" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10-3a3 3 0 100 6 3 3 0 000-6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
 <button id="auth-submit" class="primary-btn" type="submit">Se connecter <span>→</span></button>
 <p id="auth-message" class="message" role="status"></p>
 </form>
 <button id="forgot-password" type="button" class="forgot-password">Mot de passe oublié ? Réinitialiser</button>
 <form id="reset-form" class="hidden reset-form">
 <label for="new-password">Nouveau mot de passe</label>
-<input id="new-password" type="password" minlength="8" required autocomplete="new-password" placeholder="8 caractères minimum">
+<div class="password-wrap"><input id="new-password" type="password" minlength="8" required autocomplete="new-password" placeholder="8 caractères minimum"><button class="password-toggle" type="button" data-toggle-password="new-password" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10-3a3 3 0 100 6 3 3 0 000-6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
 <button id="reset-submit" class="primary-btn" type="submit">Enregistrer le nouveau mot de passe <span>→</span></button>
 <p id="reset-message" class="message" role="status"></p>
 </form>
