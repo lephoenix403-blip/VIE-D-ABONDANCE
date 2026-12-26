@@ -52,3 +52,9 @@
 .forgot-password:disabled{opacity:.55;cursor:wait}
 .reset-form{margin-top:18px;padding-top:16px;border-top:1px solid #e8eaf0}
 .reset-form .primary-btn{margin-top:12px}
+
+.password-wrap{position:relative;display:flex;align-items:center;width:100%}
+.password-wrap input{width:100%;padding-right:48px}
+.password-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#8b6b32;cursor:pointer;padding:6px}
+.password-toggle:hover{background:rgba(139,107,50,.1)}
+.password-toggle svg{width:20px;height:20px}
