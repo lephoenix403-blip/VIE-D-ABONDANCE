@@ -82,12 +82,72 @@ $("save-profile").addEventListener("click", async () => {
 });
 
 
+
 const demoMembers = [
- {name:"Sonia K.",children:["Mireille A.","David T."]},
- {name:"Yves M.",children:["Paul N."]},
- {name:"Rekha D.",children:[]},
- {name:"Amadou B.",children:["Nadia C.","Jean F."]}
+ {user_id:"demo-l",binary_parent_id:"demo-root",binary_position:"left",display_name:"Sonia K.",depth:1},
+ {user_id:"demo-r",binary_parent_id:"demo-root",binary_position:"right",display_name:"Yves M.",depth:1},
+ {user_id:"demo-ll",binary_parent_id:"demo-l",binary_position:"left",display_name:"Mireille A.",depth:2},
+ {user_id:"demo-lr",binary_parent_id:"demo-l",binary_position:"right",display_name:"David T.",depth:2},
+ {user_id:"demo-rl",binary_parent_id:"demo-r",binary_position:"left",display_name:"Paul N.",depth:2},
+ {user_id:"demo-lll",binary_parent_id:"demo-ll",binary_position:"left",display_name:"Nadia C.",depth:3},
+ {user_id:"demo-rr",binary_parent_id:"demo-r",binary_position:"right",display_name:"Amadou B.",depth:2}
 ];
+function makeBinaryTree(rootId, rootName, members) {
+ const byId = new Map(members.map(m => [m.user_id, {...m, children:[]} ]));
+ for (const m of byId.values()) {
+   const parent = byId.get(m.binary_parent_id);
+   if (parent) parent.children.push(m);
+ }
+ const root = {user_id:rootId,display_name:rootName,children:[]};
+ for (const m of byId.values()) if (m.binary_parent_id === rootId) root.children.push(m);
+ const order = n => n.children.sort((x,y) => (x.binary_position === "left" ? 0 : 1) - (y.binary_position === "left" ? 0 : 1));
+ for (const n of byId.values()) order(n);
+ order(root);
+ return root;
+}
+function renderBinaryNode(member, depth=0) {
+ const wrap=document.createElement("div"); wrap.className="binary-node";
+ const card=document.createElement("div"); card.className="binary-member-card"+(depth===0?" binary-root-card":"");
+ const avatar=document.createElement("span"); avatar.className="binary-avatar"; avatar.textContent=(member.display_name||"M").split(/\\s+/).map(x=>x[0]).slice(0,2).join("").toUpperCase();
+ const name=document.createElement("strong"); name.textContent=member.display_name||"Membre";
+ const meta=document.createElement("small"); meta.textContent=depth===0?"VOTRE POSITION":("GÉNÉRATION "+depth+" · "+(member.binary_position==="left"?"GAUCHE":"DROITE"));
+ card.append(avatar,name,meta); wrap.append(card);
+ if(depth<4){
+  const children=document.createElement("div"); children.className="binary-children";
+  for(const side of ["left","right"]){
+   const child=(member.children||[]).find(x=>x.binary_position===side);
+   if(child) children.append(renderBinaryNode(child,depth+1));
+   else {
+    const empty=document.createElement("div"); empty.className="binary-node binary-empty-slot "+side;
+    const plus=document.createElement("span"); plus.textContent="+";
+    const label=document.createElement("small"); label.textContent=side==="left"?"POSITION GAUCHE LIBRE":"POSITION DROITE LIBRE";
+    empty.append(plus,label); children.append(empty);
+   }
+  }
+  wrap.append(children);
+ }
+ return wrap;
+}
+function updateBinaryStats(root,members) {
+ const byId=new Map(members.map(m=>[m.user_id,m]));
+ let left=0,right=0;
+ for(const m of members){
+  let cur=m, guard=0;
+  while(cur && cur.binary_parent_id!==root.user_id && guard++<20) cur=byId.get(cur.binary_parent_id);
+  if(cur?.binary_position==="left") left++;
+  else if(cur?.binary_position==="right") right++;
+ }
+ $("total-count").textContent=String(members.length);
+ $("left-count").textContent=String(left);
+ $("right-count").textContent=String(right);
+ $("direct-count").textContent=String(members.filter(m=>m.depth===1).length);
+}
+function displayBinaryTree(rootId,rootName,members){
+ const root=makeBinaryTree(rootId,rootName,members);
+ updateBinaryStats({user_id:rootId},members);
+ const tree=$("tree"); tree.innerHTML="";
+ tree.append(renderBinaryNode(root,0));
+}
 function exitDemo(){
  demoMode=false;
  $("demo-banner").classList.add("hidden");
@@ -100,25 +160,13 @@ function renderDemo(){
  $("auth-panel").classList.add("hidden");
  $("dashboard").classList.remove("hidden");
  $("demo-banner").classList.remove("hidden");
- $("welcome-line").textContent="Bienvenue, Alex Exemple. Voici un aperçu fictif de votre espace.";
- $("direct-count").textContent="4";
+ $("welcome-line").textContent="Bienvenue, Alex Exemple. Voici un aperçu fictif de votre réseau.";
+ $("sidebar-name").textContent="Alex Exemple"; $("topbar-name").textContent="Alex Exemple";
  $("referral-code").textContent="VA-ALEX-001";
  $("joined-date").textContent="15/01/2026";
  $("profile-name").value="Alex Exemple";
- $("referral-link").value=location.origin+location.pathname.replace(/membre\.html$/,"")+"membre.html?ref=VA-ALEX-001";
- $("tree").innerHTML="";
- const root=document.createElement("div"); root.className="tree-node root-node";
- root.innerHTML="<strong>Alex Exemple</strong><small>Vous · Membre principal fictif</small>";
- $("tree").append(root);
- demoMembers.forEach(member=>{
-  const branch=document.createElement("div"); branch.className="demo-branch";
-  const node=document.createElement("div"); node.className="tree-node";
-  const title=document.createElement("strong"); title.textContent=member.name;
-  const subtitle=document.createElement("small"); subtitle.textContent="Membre direct fictif";
-  node.append(title,subtitle); branch.append(node);
-  member.children.forEach(child=>{const leaf=document.createElement("div");leaf.className="tree-leaf";leaf.textContent=child+" · Génération 3";branch.append(leaf);});
-  $("tree").append(branch);
- });
+ $("referral-link").value=location.origin+location.pathname+"?ref=VA-ALEX-001";
+ displayBinaryTree("demo-root","Alex Exemple",demoMembers);
  $("logout").textContent="Quitter la démo";
  showMessage("copy-message","Lien fictif : il ne permet pas d'inscrire un vrai membre.");
 }
@@ -126,55 +174,30 @@ $("demo-access").addEventListener("click",renderDemo);
 $("exit-demo").addEventListener("click",exitDemo);
 
 async function renderApp() {
-  const { data: { user }, error: userError } = await supabase.auth.getUser();
-  if (userError || !user) {
-    $("dashboard").classList.add("hidden"); $("auth-panel").classList.remove("hidden"); return;
-  }
-  demoMode = false;
-  $("demo-banner").classList.add("hidden");
-  $("logout").textContent = "Déconnexion";
-  currentUser = user;
-  const { data: profile, error } = await supabase.from("member_profiles").select("user_id,display_name,avatar_url,referral_code,sponsor_id,created_at").eq("user_id", user.id).single();
-  if (error) {
-    showMessage("auth-message", "Profil indisponible : " + error.message, true);
-    return;
-  }
-  const referralCodeFromUrl = new URLSearchParams(location.search).get("ref");
-  if (referralCodeFromUrl && !profile.sponsor_id) {
-    const { error: joinError } = await supabase.rpc("join_with_referral", { referral_code_input: referralCodeFromUrl });
-    if (joinError) showMessage("profile-message", "Code de parrainage non appliqué : " + joinError.message, true);
-    else history.replaceState({}, "", location.pathname);
-  }
-  const { data: network, error: networkError } = await supabase.rpc("get_my_network", { max_depth: 5 });
-  if (networkError) console.warn("Chargement du réseau:", networkError.message);
-  const name = profile.display_name || user.email;
-  $("welcome-line").textContent = "Bienvenue, " + name + ".";
-  $("profile-name").value = profile.display_name || "";
-  $("direct-count").textContent = networkError ? "—" : String((network || []).filter((m) => m.depth === 1).length);
-  $("referral-code").textContent = profile.referral_code;
-  $("joined-date").textContent = new Date(profile.created_at).toLocaleDateString("fr-CA");
-  const base = location.origin + location.pathname.replace(/membre\.html$/, "");
-  $("referral-link").value = base + "membre.html?ref=" + encodeURIComponent(profile.referral_code);
-  const tree = $("tree");
-  tree.innerHTML = "";
-  const root = document.createElement("div");
-  root.className = "tree-node root-node";
-  root.innerHTML = "<strong></strong><small>Membre principal</small>";
-  root.querySelector("strong").textContent = name;
-  tree.append(root);
-  (network || []).forEach((member) => {
-    const node = document.createElement("div");
-    node.className = "tree-node";
-    const title = document.createElement("strong"); title.textContent = member.display_name || "Membre";
-    const subtitle = document.createElement("small"); subtitle.textContent = "Génération " + (member.depth + 1) + " · " + new Date(member.created_at).toLocaleDateString("fr-CA");
-    node.append(title, subtitle); tree.append(node);
-  });
-  if (!network?.length) {
-    const empty = document.createElement("p"); empty.className = "muted"; empty.textContent = "Votre réseau apparaîtra ici lorsque des membres vous rejoindront avec votre lien."; tree.append(empty);
-  }
-  $("auth-panel").classList.add("hidden"); $("dashboard").classList.remove("hidden");
+ const {data:{user},error:userError}=await supabase.auth.getUser();
+ if(userError||!user){$("dashboard").classList.add("hidden");$("auth-panel").classList.remove("hidden");return;}
+ demoMode=false; $("demo-banner").classList.add("hidden"); $("logout").textContent="Déconnexion"; currentUser=user;
+ const {data:profile,error}=await supabase.from("member_profiles").select("user_id,display_name,avatar_url,referral_code,sponsor_id,created_at").eq("user_id",user.id).single();
+ if(error){showMessage("auth-message","Profil indisponible : "+error.message,true);return;}
+ const referralCodeFromUrl=new URLSearchParams(location.search).get("ref");
+ if(referralCodeFromUrl&&!profile.sponsor_id){
+  const {error:joinError}=await supabase.rpc("join_with_referral",{referral_code_input:referralCodeFromUrl});
+  if(joinError) showMessage("profile-message","Code de parrainage non appliqué : "+joinError.message,true);
+  else history.replaceState({},"",location.pathname);
+ }
+ const {data:network,error:networkError}=await supabase.rpc("get_my_binary_tree",{max_depth:5});
+ if(networkError) console.warn("Chargement du réseau binaire:",networkError.message);
+ const name=profile.display_name||user.email||"Membre";
+ $("welcome-line").textContent="Bienvenue, "+name+".";
+ $("sidebar-name").textContent=name; $("topbar-name").textContent=name;
+ $("profile-name").value=profile.display_name||"";
+ $("referral-code").textContent=profile.referral_code||"—";
+ $("joined-date").textContent=new Date(profile.created_at).toLocaleDateString("fr-CA");
+ $("referral-link").value=location.origin+location.pathname+"?ref="+encodeURIComponent(profile.referral_code);
+ if(networkError){$("tree").textContent="Impossible de charger le réseau : "+networkError.message;}
+ else displayBinaryTree(user.id,name,network||[]);
+ $("auth-panel").classList.add("hidden"); $("dashboard").classList.remove("hidden");
 }
-
 supabase.auth.onAuthStateChange((_event, session) => {
   if (session) renderApp();
 });
