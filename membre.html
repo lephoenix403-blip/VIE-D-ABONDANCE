@@ -21,6 +21,13 @@
 <button id="auth-submit" class="primary-btn" type="submit">Se connecter <span>→</span></button>
 <p id="auth-message" class="message" role="status"></p>
 </form>
+<button id="forgot-password" type="button" class="forgot-password">Mot de passe oublié ? Réinitialiser</button>
+<form id="reset-form" class="hidden reset-form">
+<label for="new-password">Nouveau mot de passe</label>
+<input id="new-password" type="password" minlength="8" required autocomplete="new-password" placeholder="8 caractères minimum">
+<button id="reset-submit" class="primary-btn" type="submit">Enregistrer le nouveau mot de passe <span>→</span></button>
+<p id="reset-message" class="message" role="status"></p>
+</form>
 <p class="fine-print">La création d'un compte peut nécessiter une confirmation par e-mail. Ne partagez jamais votre mot de passe.</p>
 </div></section>
 <section id="dashboard" class="dashboard hidden">
