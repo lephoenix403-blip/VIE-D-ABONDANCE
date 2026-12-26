@@ -47,3 +47,8 @@
 @media(max-width:760px){.binary-children{width:600px;min-width:600px}.binary-children>.binary-node{flex-basis:300px}}
 
 .member-wrap:has(.app-shell){max-width:none;margin:0;padding:0;min-height:calc(100vh - 76px)}
+
+.forgot-password{display:block;margin:13px auto 0;padding:5px 8px;border:0;background:transparent;color:#8b6b32;font:600 12px "DM Sans",sans-serif;text-decoration:underline;cursor:pointer}
+.forgot-password:disabled{opacity:.55;cursor:wait}
+.reset-form{margin-top:18px;padding-top:16px;border-top:1px solid #e8eaf0}
+.reset-form .primary-btn{margin-top:12px}
