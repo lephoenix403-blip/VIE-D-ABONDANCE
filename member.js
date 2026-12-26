@@ -20,13 +20,19 @@ function setMode(next) {
   $("name-label").classList.toggle("hidden", mode !== "signup");
   $("display-name").classList.toggle("hidden", mode !== "signup");
   $("display-name").required = mode === "signup";
+  $("email-label").classList.toggle("hidden", mode !== "signup");
+  $("email").classList.toggle("hidden", mode !== "signup");
+  $("email").required = mode === "signup";
   $("password").autocomplete = mode === "login" ? "current-password" : "new-password";
   $("auth-submit").innerHTML = mode === "login" ? "Se connecter <span>→</span>" : "Créer mon compte <span>→</span>";
   showMessage("auth-message", "");
 }
 $("forgot-password").addEventListener("click", async () => {
+  $("email-label").classList.remove("hidden");
+  $("email").classList.remove("hidden");
+  $("email").required = true;
   const email = $("email").value.trim();
-  if (!email) return showMessage("auth-message", "Saisissez d’abord votre adresse e-mail.", true);
+  if (!email) return showMessage("auth-message", "Saisissez votre adresse e-mail pour recevoir le lien de récupération.", true);
   const button = $("forgot-password");
   button.disabled = true;
   showMessage("auth-message", "Envoi de la demande de réinitialisation…");
@@ -67,28 +73,35 @@ $("tab-signup").addEventListener("click", () => setMode("signup"));
 
 $("auth-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  const username = $("username").value.trim().toLowerCase();
   const email = $("email").value.trim();
   const password = $("password").value;
   const button = $("auth-submit");
   button.disabled = true;
   showMessage("auth-message", "Veuillez patienter…");
   try {
+    const action = mode === "signup" ? "register" : "login";
+    const payload = { action, username, password };
     if (mode === "signup") {
-      const display_name = $("display-name").value.trim();
-      const { data, error } = await supabase.auth.signUp({
-        email, password, options: { data: { display_name }, emailRedirectTo: location.href }
-      });
-      if (error) throw error;
-      if (!data.session) {
-        showMessage("auth-message", "Compte créé. Vérifiez votre boîte e-mail pour confirmer votre adresse, puis connectez-vous.");
-      } else {
-        showMessage("auth-message", "Compte créé avec succès.");
-      }
-    } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      await renderApp();
+      payload.email = email;
+      payload.display_name = $("display-name").value.trim();
     }
+    const { data, error } = await supabase.functions.invoke("username-auth", { body: payload });
+    if (error) throw new Error(data?.error || error.message || "Connexion impossible.");
+    if (data?.error) throw new Error(data.error);
+    if (!data?.access_token || !data?.refresh_token) {
+      showMessage("auth-message", data?.username
+        ? "Compte créé et activé. Connectez-vous avec votre nom d'utilisateur et votre mot de passe."
+        : "La session n'a pas pu être ouverte. Réessayez.", true);
+      return;
+    }
+    const { error: sessionError } = await supabase.auth.setSession({
+      access_token: data.access_token,
+      refresh_token: data.refresh_token
+    });
+    if (sessionError) throw sessionError;
+    await renderApp();
+    showMessage("auth-message", mode === "signup" ? "Compte créé et activé. Bienvenue !" : "");
   } catch (error) {
     showMessage("auth-message", error.message || "Une erreur est survenue.", true);
   } finally { button.disabled = false; }
