@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#081426">
+<title>Espace membre — Vie d’Abondance</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="member.css">
+<script type="module" src="member.js"></script>
+</head>
+<body>
+<header class="member-header"><a class="brand" href="index.html"><span class="brand-mark">VA</span><span>VIE D’<b>ABONDANCE</b></span></a><a class="back-link" href="index.html">← Retour au site</a></header>
+<main class="member-wrap">
+<section id="auth-panel" class="auth-panel">
+<div class="auth-intro"><p class="eyebrow">ESPACE PRIVÉ</p><h1>Bienvenue dans<br><em>votre espace.</em></h1><p>Connectez-vous pour retrouver votre tableau de bord, votre profil et votre réseau.</p><div class="auth-seal">VA</div></div>
+<div class="auth-card">
+<div class="auth-tabs"><button id="tab-login" class="tab active" type="button">Connexion</button><button id="tab-signup" class="tab" type="button">Créer un compte</button></div>
+<form id="auth-form">
+<label id="name-label" class="hidden" for="display-name">Nom complet</label><input id="display-name" class="hidden" type="text" autocomplete="name" placeholder="Votre nom complet">
+<label for="email">Adresse e-mail</label><input id="email" type="email" required autocomplete="email" placeholder="vous@exemple.com">
+<label for="password">Mot de passe</label><input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="8 caractères minimum">
+<button id="auth-submit" class="primary-btn" type="submit">Se connecter <span>→</span></button>
+<p id="auth-message" class="message" role="status"></p>
+</form>
+<p class="fine-print">La création d'un compte peut nécessiter une confirmation par e-mail. Ne partagez jamais votre mot de passe.</p>
+</div></section>
+<section id="dashboard" class="dashboard hidden">
+<div class="dash-top"><div><p class="eyebrow">VOTRE ESPACE PERSONNEL</p><h1>Tableau de bord</h1><p id="welcome-line" class="muted">Bienvenue.</p></div><button id="logout" class="outline-btn">Déconnexion</button></div>
+<div class="stats-grid"><article class="stat-card"><span>MON RÉSEAU DIRECT</span><strong id="direct-count">0</strong><small>Membres parrainés directement</small></article><article class="stat-card"><span>MON CODE DE PARRAINAGE</span><strong id="referral-code" class="code-value">—</strong><small>À partager avec vos invités</small></article><article class="stat-card"><span>MEMBRE DEPUIS</span><strong id="joined-date" class="date-value">—</strong><small>Votre date d'inscription</small></article></div>
+<div class="dash-grid"><section class="panel"><div class="panel-heading"><div><p class="eyebrow">VOTRE GÉNÉALOGIE</p><h2>Mon réseau</h2></div><span class="live-dot">● ACTIF</span></div><div id="tree" class="tree"><p class="muted">Chargement de votre réseau…</p></div><p class="fine-print">Cette première version affiche votre profil et vos filleuls directs. Les générations suivantes seront ajoutées avec les règles d'accès appropriées.</p></section>
+<section class="panel referral-panel"><p class="eyebrow">INVITER &amp; PARTAGER</p><h2>Votre lien de parrainage</h2><p class="muted">Partagez ce lien pour inviter une personne à rejoindre Vie d’Abondance.</p><div class="copy-field"><input id="referral-link" readonly aria-label="Lien de parrainage"><button id="copy-link" type="button">Copier</button></div><p id="copy-message" class="message" role="status"></p><div class="profile-block"><p class="eyebrow">MON PROFIL</p><label for="profile-name">Nom affiché</label><input id="profile-name" type="text" maxlength="80"><button id="save-profile" class="outline-btn" type="button">Enregistrer le profil</button><p id="profile-message" class="message" role="status"></p></div></section></div>
+</section>
+</main><footer>© <span id="year"></span> Vie d’Abondance · Votre espace privé</footer>
+</body></html>
