@@ -140,7 +140,7 @@ function updateBinaryStats(root,members) {
  $("total-count").textContent=String(members.length);
  $("left-count").textContent=String(left);
  $("right-count").textContent=String(right);
- $("direct-count").textContent=String(members.filter(m=>m.depth===1).length);
+
 }
 function displayBinaryTree(rootId,rootName,members){
  const root=makeBinaryTree(rootId,rootName,members);
