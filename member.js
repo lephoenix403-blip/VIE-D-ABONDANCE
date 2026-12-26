@@ -24,6 +24,44 @@ function setMode(next) {
   $("auth-submit").innerHTML = mode === "login" ? "Se connecter <span>→</span>" : "Créer mon compte <span>→</span>";
   showMessage("auth-message", "");
 }
+$("forgot-password").addEventListener("click", async () => {
+  const email = $("email").value.trim();
+  if (!email) return showMessage("auth-message", "Saisissez d’abord votre adresse e-mail.", true);
+  const button = $("forgot-password");
+  button.disabled = true;
+  showMessage("auth-message", "Envoi de la demande de réinitialisation…");
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: location.origin + location.pathname
+    });
+    if (error) throw error;
+    showMessage("auth-message", "Si cette adresse correspond à un compte, un e-mail de réinitialisation vient d’être demandé. Vérifiez aussi les courriers indésirables.");
+  } catch (error) {
+    showMessage("auth-message", error.message || "Impossible d’envoyer la demande.", true);
+  } finally { button.disabled = false; }
+});
+
+$("reset-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const password = $("new-password").value;
+  if (password.length < 8) return showMessage("reset-message", "Le mot de passe doit contenir au moins 8 caractères.", true);
+  const button = $("reset-submit");
+  button.disabled = true;
+  showMessage("reset-message", "Mise à jour du mot de passe…");
+  try {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw error;
+    $("reset-form").classList.add("hidden");
+    $("auth-form").classList.remove("hidden");
+    $("forgot-password").classList.remove("hidden");
+    $("new-password").value = "";
+    showMessage("auth-message", "Mot de passe modifié. Vous pouvez maintenant vous connecter.");
+    history.replaceState({}, "", location.pathname);
+  } catch (error) {
+    showMessage("reset-message", error.message || "Impossible de modifier le mot de passe.", true);
+  } finally { button.disabled = false; }
+});
+
 $("tab-login").addEventListener("click", () => setMode("login"));
 $("tab-signup").addEventListener("click", () => setMode("signup"));
 
