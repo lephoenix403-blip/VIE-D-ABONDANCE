@@ -87,7 +87,13 @@ $("auth-form").addEventListener("submit", async (event) => {
       payload.display_name = $("display-name").value.trim();
     }
     const { data, error } = await supabase.functions.invoke("username-auth", { body: payload });
-    if (error) throw new Error(data?.error || error.message || "Connexion impossible.");
+    if (error) {
+      let detail = data?.error;
+      if (!detail && error.context && typeof error.context.json === "function") {
+        try { const body = await error.context.json(); detail = body?.error || body?.message; } catch {}
+      }
+      throw new Error(detail || error.message || "Le serveur a refusé la demande. Vérifiez le username et le mot de passe.");
+    }
     if (data?.error) throw new Error(data.error);
     if (!data?.access_token || !data?.refresh_token) {
       showMessage("auth-message", data?.username
@@ -105,6 +111,20 @@ $("auth-form").addEventListener("submit", async (event) => {
   } catch (error) {
     showMessage("auth-message", error.message || "Une erreur est survenue.", true);
   } finally { button.disabled = false; }
+});
+
+document.querySelectorAll("[data-toggle-password]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const input = document.getElementById(button.dataset.togglePassword);
+    if (!input) return;
+    const reveal = input.type === "password";
+    input.type = reveal ? "text" : "password";
+    button.setAttribute("aria-label", reveal ? "Masquer le mot de passe" : "Afficher le mot de passe");
+    button.setAttribute("aria-pressed", String(reveal));
+    button.innerHTML = reveal
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.2A10.8 10.8 0 0112 5c5 0 9 4.5 10 7-.4 1.1-1.4 2.5-2.8 3.7M6.2 6.2C3.8 7.7 2.4 10.2 2 12c1 2.5 5 7 10 7 1 0 2-.2 2.9-.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10-3a3 3 0 100 6 3 3 0 000-6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  });
 });
 
 $("logout").addEventListener("click", async () => {
