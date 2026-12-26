@@ -45,3 +45,5 @@
 .binary-children{width:600px;min-width:600px;gap:0}
 .binary-children>.binary-node{flex:0 0 300px;width:300px}
 @media(max-width:760px){.binary-children{width:600px;min-width:600px}.binary-children>.binary-node{flex-basis:300px}}
+
+.member-wrap:has(.app-shell){max-width:none;margin:0;padding:0;min-height:calc(100vh - 76px)}
