@@ -8,6 +8,7 @@ const $ = (id) => document.getElementById(id);
 $("year").textContent = new Date().getFullYear();
 let mode = "login";
 let currentUser = null;
+let demoMode = false;
 
 function showMessage(id, message, isError = false) {
   const el = $(id); el.textContent = message; el.style.color = isError ? "#b34343" : "#438d70";
@@ -56,6 +57,7 @@ $("auth-form").addEventListener("submit", async (event) => {
 });
 
 $("logout").addEventListener("click", async () => {
+  if (demoMode) { exitDemo(); return; }
   await supabase.auth.signOut();
   currentUser = null;
   $("dashboard").classList.add("hidden");
@@ -64,11 +66,13 @@ $("logout").addEventListener("click", async () => {
 
 $("copy-link").addEventListener("click", async () => {
   const value = $("referral-link").value;
+  if (demoMode) return showMessage("copy-message", "Ce lien est fictif et ne permet pas d’inscrire un membre.");
   try { await navigator.clipboard.writeText(value); showMessage("copy-message", "Lien copié."); }
   catch { $("referral-link").select(); showMessage("copy-message", "Copiez le lien sélectionné.", true); }
 });
 
 $("save-profile").addEventListener("click", async () => {
+  if (demoMode) return showMessage("profile-message", "La modification du profil est désactivée en démonstration.");
   const display_name = $("profile-name").value.trim();
   if (!display_name) return showMessage("profile-message", "Le nom ne peut pas être vide.", true);
   const { error } = await supabase.from("member_profiles").update({ display_name }).eq("user_id", currentUser.id);
@@ -77,11 +81,58 @@ $("save-profile").addEventListener("click", async () => {
   showMessage("profile-message", "Profil enregistré.");
 });
 
+
+const demoMembers = [
+ {name:"Sonia K.",children:["Mireille A.","David T."]},
+ {name:"Yves M.",children:["Paul N."]},
+ {name:"Rekha D.",children:[]},
+ {name:"Amadou B.",children:["Nadia C.","Jean F."]}
+];
+function exitDemo(){
+ demoMode=false;
+ $("demo-banner").classList.add("hidden");
+ $("dashboard").classList.add("hidden");
+ $("auth-panel").classList.remove("hidden");
+ $("logout").textContent="Déconnexion";
+}
+function renderDemo(){
+ demoMode=true; currentUser=null;
+ $("auth-panel").classList.add("hidden");
+ $("dashboard").classList.remove("hidden");
+ $("demo-banner").classList.remove("hidden");
+ $("welcome-line").textContent="Bienvenue, Alex Exemple. Voici un aperçu fictif de votre espace.";
+ $("direct-count").textContent="4";
+ $("referral-code").textContent="VA-ALEX-001";
+ $("joined-date").textContent="15/01/2026";
+ $("profile-name").value="Alex Exemple";
+ $("referral-link").value=location.origin+location.pathname.replace(/membre\.html$/,"")+"membre.html?ref=VA-ALEX-001";
+ $("tree").innerHTML="";
+ const root=document.createElement("div"); root.className="tree-node root-node";
+ root.innerHTML="<strong>Alex Exemple</strong><small>Vous · Membre principal fictif</small>";
+ $("tree").append(root);
+ demoMembers.forEach(member=>{
+  const branch=document.createElement("div"); branch.className="demo-branch";
+  const node=document.createElement("div"); node.className="tree-node";
+  const title=document.createElement("strong"); title.textContent=member.name;
+  const subtitle=document.createElement("small"); subtitle.textContent="Membre direct fictif";
+  node.append(title,subtitle); branch.append(node);
+  member.children.forEach(child=>{const leaf=document.createElement("div");leaf.className="tree-leaf";leaf.textContent=child+" · Génération 3";branch.append(leaf);});
+  $("tree").append(branch);
+ });
+ $("logout").textContent="Quitter la démo";
+ showMessage("copy-message","Lien fictif : il ne permet pas d'inscrire un vrai membre.");
+}
+$("demo-access").addEventListener("click",renderDemo);
+$("exit-demo").addEventListener("click",exitDemo);
+
 async function renderApp() {
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) {
     $("dashboard").classList.add("hidden"); $("auth-panel").classList.remove("hidden"); return;
   }
+  demoMode = false;
+  $("demo-banner").classList.add("hidden");
+  $("logout").textContent = "Déconnexion";
   currentUser = user;
   const { data: profile, error } = await supabase.from("member_profiles").select("user_id,display_name,avatar_url,referral_code,sponsor_id,created_at").eq("user_id", user.id).single();
   if (error) {
