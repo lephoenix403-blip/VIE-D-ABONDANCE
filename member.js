@@ -38,7 +38,7 @@ $("auth-form").addEventListener("submit", async (event) => {
     if (mode === "signup") {
       const display_name = $("display-name").value.trim();
       const { data, error } = await supabase.auth.signUp({
-        email, password, options: { data: { display_name }, emailRedirectTo: location.origin + location.pathname }
+        email, password, options: { data: { display_name }, emailRedirectTo: location.href }
       });
       if (error) throw error;
       if (!data.session) {
