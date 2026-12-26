@@ -139,12 +139,18 @@ async function renderApp() {
     showMessage("auth-message", "Profil indisponible : " + error.message, true);
     return;
   }
-  const { data: referrals, error: referralsError } = await supabase.from("member_profiles").select("user_id,display_name,created_at").eq("sponsor_id", user.id).order("created_at", { ascending: true });
-  if (referralsError) console.warn("Chargement des filleuls:", referralsError.message);
+  const referralCodeFromUrl = new URLSearchParams(location.search).get("ref");
+  if (referralCodeFromUrl && !profile.sponsor_id) {
+    const { error: joinError } = await supabase.rpc("join_with_referral", { referral_code_input: referralCodeFromUrl });
+    if (joinError) showMessage("profile-message", "Code de parrainage non appliqué : " + joinError.message, true);
+    else history.replaceState({}, "", location.pathname);
+  }
+  const { data: network, error: networkError } = await supabase.rpc("get_my_network", { max_depth: 5 });
+  if (networkError) console.warn("Chargement du réseau:", networkError.message);
   const name = profile.display_name || user.email;
   $("welcome-line").textContent = "Bienvenue, " + name + ".";
   $("profile-name").value = profile.display_name || "";
-  $("direct-count").textContent = referralsError ? "—" : String(referrals.length);
+  $("direct-count").textContent = networkError ? "—" : String((network || []).filter((m) => m.depth === 1).length);
   $("referral-code").textContent = profile.referral_code;
   $("joined-date").textContent = new Date(profile.created_at).toLocaleDateString("fr-CA");
   const base = location.origin + location.pathname.replace(/membre\.html$/, "");
@@ -156,14 +162,14 @@ async function renderApp() {
   root.innerHTML = "<strong></strong><small>Membre principal</small>";
   root.querySelector("strong").textContent = name;
   tree.append(root);
-  (referrals || []).forEach((member) => {
+  (network || []).forEach((member) => {
     const node = document.createElement("div");
     node.className = "tree-node";
     const title = document.createElement("strong"); title.textContent = member.display_name || "Membre";
-    const subtitle = document.createElement("small"); subtitle.textContent = "Membre direct · " + new Date(member.created_at).toLocaleDateString("fr-CA");
+    const subtitle = document.createElement("small"); subtitle.textContent = "Génération " + (member.depth + 1) + " · " + new Date(member.created_at).toLocaleDateString("fr-CA");
     node.append(title, subtitle); tree.append(node);
   });
-  if (!referrals?.length) {
+  if (!network?.length) {
     const empty = document.createElement("p"); empty.className = "muted"; empty.textContent = "Votre réseau apparaîtra ici lorsque des membres vous rejoindront avec votre lien."; tree.append(empty);
   }
   $("auth-panel").classList.add("hidden"); $("dashboard").classList.remove("hidden");
