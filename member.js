@@ -236,7 +236,12 @@ async function renderApp() {
  else displayBinaryTree(user.id,name,network||[]);
  $("auth-panel").classList.add("hidden"); $("dashboard").classList.remove("hidden");
 }
-supabase.auth.onAuthStateChange((_event, session) => {
-  if (session) renderApp();
+supabase.auth.onAuthStateChange((event) => {
+  if (event === "PASSWORD_RECOVERY") {
+    $("auth-form").classList.add("hidden");
+    $("forgot-password").classList.add("hidden");
+    $("reset-form").classList.remove("hidden");
+    showMessage("reset-message", "Choisissez un nouveau mot de passe.");
+  }
 });
-renderApp();
+renderApp().catch(error => showMessage("auth-message", error.message || "Impossible de charger votre espace.", true));
