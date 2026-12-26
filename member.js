@@ -1,0 +1,124 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const SUPABASE_URL = "https://qgjrlomizfrjchgaoycb.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_rYgvRCGrVdq9AvC4X1Lv3A_HIQM2djb";
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+const $ = (id) => document.getElementById(id);
+$("year").textContent = new Date().getFullYear();
+let mode = "login";
+let currentUser = null;
+
+function showMessage(id, message, isError = false) {
+  const el = $(id); el.textContent = message; el.style.color = isError ? "#b34343" : "#438d70";
+}
+function setMode(next) {
+  mode = next;
+  $("tab-login").classList.toggle("active", mode === "login");
+  $("tab-signup").classList.toggle("active", mode === "signup");
+  $("name-label").classList.toggle("hidden", mode !== "signup");
+  $("display-name").classList.toggle("hidden", mode !== "signup");
+  $("display-name").required = mode === "signup";
+  $("password").autocomplete = mode === "login" ? "current-password" : "new-password";
+  $("auth-submit").innerHTML = mode === "login" ? "Se connecter <span>→</span>" : "Créer mon compte <span>→</span>";
+  showMessage("auth-message", "");
+}
+$("tab-login").addEventListener("click", () => setMode("login"));
+$("tab-signup").addEventListener("click", () => setMode("signup"));
+
+$("auth-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  const button = $("auth-submit");
+  button.disabled = true;
+  showMessage("auth-message", "Veuillez patienter…");
+  try {
+    if (mode === "signup") {
+      const display_name = $("display-name").value.trim();
+      const { data, error } = await supabase.auth.signUp({
+        email, password, options: { data: { display_name }, emailRedirectTo: location.origin + location.pathname }
+      });
+      if (error) throw error;
+      if (!data.session) {
+        showMessage("auth-message", "Compte créé. Vérifiez votre boîte e-mail pour confirmer votre adresse, puis connectez-vous.");
+      } else {
+        showMessage("auth-message", "Compte créé avec succès.");
+      }
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      await renderApp();
+    }
+  } catch (error) {
+    showMessage("auth-message", error.message || "Une erreur est survenue.", true);
+  } finally { button.disabled = false; }
+});
+
+$("logout").addEventListener("click", async () => {
+  await supabase.auth.signOut();
+  currentUser = null;
+  $("dashboard").classList.add("hidden");
+  $("auth-panel").classList.remove("hidden");
+});
+
+$("copy-link").addEventListener("click", async () => {
+  const value = $("referral-link").value;
+  try { await navigator.clipboard.writeText(value); showMessage("copy-message", "Lien copié."); }
+  catch { $("referral-link").select(); showMessage("copy-message", "Copiez le lien sélectionné.", true); }
+});
+
+$("save-profile").addEventListener("click", async () => {
+  const display_name = $("profile-name").value.trim();
+  if (!display_name) return showMessage("profile-message", "Le nom ne peut pas être vide.", true);
+  const { error } = await supabase.from("member_profiles").update({ display_name }).eq("user_id", currentUser.id);
+  if (error) return showMessage("profile-message", error.message, true);
+  $("welcome-line").textContent = "Bienvenue, " + display_name + ".";
+  showMessage("profile-message", "Profil enregistré.");
+});
+
+async function renderApp() {
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) {
+    $("dashboard").classList.add("hidden"); $("auth-panel").classList.remove("hidden"); return;
+  }
+  currentUser = user;
+  const { data: profile, error } = await supabase.from("member_profiles").select("user_id,display_name,avatar_url,referral_code,sponsor_id,created_at").eq("user_id", user.id).single();
+  if (error) {
+    showMessage("auth-message", "Profil indisponible : " + error.message, true);
+    return;
+  }
+  const { data: referrals, error: referralsError } = await supabase.from("member_profiles").select("user_id,display_name,created_at").eq("sponsor_id", user.id).order("created_at", { ascending: true });
+  if (referralsError) console.warn("Chargement des filleuls:", referralsError.message);
+  const name = profile.display_name || user.email;
+  $("welcome-line").textContent = "Bienvenue, " + name + ".";
+  $("profile-name").value = profile.display_name || "";
+  $("direct-count").textContent = referralsError ? "—" : String(referrals.length);
+  $("referral-code").textContent = profile.referral_code;
+  $("joined-date").textContent = new Date(profile.created_at).toLocaleDateString("fr-CA");
+  const base = location.origin + location.pathname.replace(/membre\.html$/, "");
+  $("referral-link").value = base + "membre.html?ref=" + encodeURIComponent(profile.referral_code);
+  const tree = $("tree");
+  tree.innerHTML = "";
+  const root = document.createElement("div");
+  root.className = "tree-node root-node";
+  root.innerHTML = "<strong></strong><small>Membre principal</small>";
+  root.querySelector("strong").textContent = name;
+  tree.append(root);
+  (referrals || []).forEach((member) => {
+    const node = document.createElement("div");
+    node.className = "tree-node";
+    const title = document.createElement("strong"); title.textContent = member.display_name || "Membre";
+    const subtitle = document.createElement("small"); subtitle.textContent = "Membre direct · " + new Date(member.created_at).toLocaleDateString("fr-CA");
+    node.append(title, subtitle); tree.append(node);
+  });
+  if (!referrals?.length) {
+    const empty = document.createElement("p"); empty.className = "muted"; empty.textContent = "Votre réseau apparaîtra ici lorsque des membres vous rejoindront avec votre lien."; tree.append(empty);
+  }
+  $("auth-panel").classList.add("hidden"); $("dashboard").classList.remove("hidden");
+}
+
+supabase.auth.onAuthStateChange((_event, session) => {
+  if (session) renderApp();
+});
+renderApp();
